@@ -258,12 +258,6 @@
     </activity>
 
     <activity
-        android:name="com.asfoundation.wallet.billing.amazonPay.AmazonPayReturnActivity"
-        android:exported="true"
-        android:launchMode="singleTask"
-        android:theme="@style/Theme.AppCompat.Transparent.FitAppWindow"/>
-
-    <activity
         android:name="com.asfoundation.wallet.subscriptions.SubscriptionActivity"
         android:label="@string/subscriptions_title" />
 

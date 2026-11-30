@@ -130,6 +130,8 @@ class BackupSaveOnDeviceBottomSheetFragment : BottomSheetDialogFragment(),
     val behavior = BottomSheetBehavior.from(requireView().parent as View)
     behavior.state = BottomSheetBehavior.STATE_EXPANDED
     super.onStart()
+    // The sheet has its own window, which the host screen's FLAG_SECURE does not cover.
+    dialog?.window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
   }
 
   override fun onSideEffect(sideEffect: BackupSaveOnDeviceSideEffect) {
