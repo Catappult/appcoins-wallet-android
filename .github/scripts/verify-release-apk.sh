@@ -27,4 +27,8 @@ cert=$("$BUILD_TOOLS/apksigner" verify --print-certs "$APK" | sed -n 's/^Signer 
 uuid=$(unzip -p "$APK" assets/sentry-debug-meta.properties 2>/dev/null | sed -n 's/^io\.sentry\.ProguardUuids=//p' || true)
 [[ "$uuid" =~ ^[0-9a-f-]{36}$ ]] || fail "no Sentry mapping UUID in the APK"
 
-echo "OK $(basename "$APK"): $EXPECTED_NAME ($EXPECTED_CODE), production certificate, Sentry UUID $uuid"
+# Same for Crashlytics: all zeros means the build did not upload its mapping.
+crashlytics=$("$BUILD_TOOLS/aapt2" dump resources "$APK" | grep -A1 'crashlytics.mapping_file_id' | grep -o '"[0-9a-f]\{32\}"' | tr -d '"' || true)
+[[ "$crashlytics" =~ ^[0-9a-f]{32}$ && "$crashlytics" =~ [1-9a-f] ]] || fail "no Crashlytics mapping ID in the APK (got '${crashlytics}')"
+
+echo "OK $(basename "$APK"): $EXPECTED_NAME ($EXPECTED_CODE), production certificate, Sentry UUID $uuid, Crashlytics mapping $crashlytics"
