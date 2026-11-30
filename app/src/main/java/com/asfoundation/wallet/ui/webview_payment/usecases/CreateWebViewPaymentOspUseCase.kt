@@ -5,6 +5,7 @@ import com.appcoins.wallet.core.analytics.analytics.partners.AddressService
 import com.appcoins.wallet.core.network.base.EwtAuthenticatorService
 import com.appcoins.wallet.core.utils.android_common.RxSchedulers
 import com.appcoins.wallet.core.utils.android_common.extensions.convertToBase64Url
+import com.appcoins.wallet.core.utils.android_common.extensions.urlEncoded
 import com.appcoins.wallet.core.utils.properties.HostProperties
 import com.appcoins.wallet.core.walletservices.WalletService
 import com.appcoins.wallet.feature.changecurrency.data.use_cases.GetCachedCurrencyUseCase
@@ -79,13 +80,13 @@ class CreateWebViewPaymentOspUseCase @Inject constructor(
             "&payment_channel=${generateWebLoginUrlUseCase.mapPaymentChannel()}" +
             "&token=${ewt}" +
             "&origin=BDS" +
-            "&product=${transaction.skuId ?: ""}" +
-            "&domain=${transaction.domain ?: ""}" +
-            "&type=${transaction.type ?: ""}" +
+            "&product=${transaction.skuId.urlEncoded()}" +
+            "&domain=${transaction.domain.urlEncoded()}" +
+            "&type=${transaction.type.urlEncoded()}" +
             "&oem_id=${oemId ?: ""}" +
             "&is_cct=$hasCustomTab" +
-            "&reference=${transaction.orderReference ?: ""}" +
-            "&promo_code=${promoCode.code ?: ""}" +
+            "&reference=${transaction.orderReference.urlEncoded()}" +
+            "&promo_code=${promoCode.code.urlEncoded()}" +
             "&version=${appVersion ?: ""}" +
             "&currency=".plus(if (getCachedCurrencyUseCase().equals("null")) "" else getCachedCurrencyUseCase()) +
             "&user_props=${analytics.getIndicativeSuperProperties().convertToBase64Url()}" +

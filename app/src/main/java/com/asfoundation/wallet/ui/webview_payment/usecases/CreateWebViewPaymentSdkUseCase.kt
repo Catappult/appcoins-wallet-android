@@ -5,6 +5,7 @@ import com.appcoins.wallet.core.analytics.analytics.partners.AddressService
 import com.appcoins.wallet.core.network.base.EwtAuthenticatorService
 import com.appcoins.wallet.core.utils.android_common.RxSchedulers
 import com.appcoins.wallet.core.utils.android_common.extensions.convertToBase64Url
+import com.appcoins.wallet.core.utils.android_common.extensions.urlEncoded
 import com.appcoins.wallet.core.utils.properties.HostProperties
 import com.appcoins.wallet.core.walletservices.WalletService
 import com.appcoins.wallet.feature.changecurrency.data.use_cases.GetCachedCurrencyUseCase
@@ -77,21 +78,21 @@ class CreateWebViewPaymentSdkUseCase @Inject constructor(
             "&payment_channel=${generateWebLoginUrlUseCase.mapPaymentChannel()}" +
             "&token=${ewt}" +
             "&origin=BDS" +
-            "&product=${transaction.skuId ?: ""}" +
-            "&domain=${transaction.domain ?: ""}" +
-            "&type=${transaction.type ?: ""}" +
+            "&product=${transaction.skuId.urlEncoded()}" +
+            "&domain=${transaction.domain.urlEncoded()}" +
+            "&type=${transaction.type.urlEncoded()}" +
             "&is_cct=$hasCustomTab" +
             "&oem_id=${oemId ?: ""}" +
             "&reference=${
               (transaction.orderReference ?: "").convertToBase64Url()
             }" +
-            "&promo_code=${promoCode.code ?: ""}" +
-            "&guest_id=${transaction.guestId ?: ""}" +
+            "&promo_code=${promoCode.code.urlEncoded()}" +
+            "&guest_id=${transaction.guestId.urlEncoded()}" +
             "&metadata=${
               (transaction.payload ?: "").convertToBase64Url()
             }" +
-            "&period=${transaction.subscriptionPeriod ?: ""}" +
-            "&trial_period=${transaction.trialPeriod ?: ""}" +
+            "&period=${transaction.subscriptionPeriod.urlEncoded()}" +
+            "&trial_period=${transaction.trialPeriod.urlEncoded()}" +
             "&version=${appVersion ?: ""}" +
             "&currency=".plus(if (getCachedCurrencyUseCase().equals("null")) "" else getCachedCurrencyUseCase()) +
             "&user_props=${analytics.getIndicativeSuperProperties().convertToBase64Url()}" +

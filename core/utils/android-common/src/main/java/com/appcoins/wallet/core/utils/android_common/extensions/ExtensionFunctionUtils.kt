@@ -75,6 +75,10 @@ fun String.convertToBase64Url(): String {
   )
 }
 
+/** Percent-encodes a value for use in a URL query string; null becomes empty. */
+fun String?.urlEncoded(): String =
+  java.net.URLEncoder.encode(this ?: "", "UTF-8").replace("+", "%20")
+
 fun String?.isEmailValid(): Boolean {
   return !this.isNullOrBlank() && android.util.Patterns.EMAIL_ADDRESS.matcher(this)
     .matches()
