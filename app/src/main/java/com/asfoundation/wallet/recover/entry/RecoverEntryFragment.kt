@@ -1,5 +1,6 @@
 package com.asfoundation.wallet.recover.entry
 
+import com.appcoins.wallet.core.utils.android_common.extensions.preventScreenshots
 import android.Manifest
 import android.app.Activity
 import android.content.Intent
@@ -60,6 +61,7 @@ class RecoverEntryFragment : BasePageViewFragment(),
 
   override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
     super.onViewCreated(view, savedInstanceState)
+    preventScreenshots()
     isFromOnboarding = requireArguments().getBoolean(ONBOARDING_LAYOUT, false)
     // The activity content is already padded by the system bar + keyboard insets (EdgeToEdgeInsets);
     // SplashTheme's fitsSystemWindows would make this view pad itself by them again, leaving almost

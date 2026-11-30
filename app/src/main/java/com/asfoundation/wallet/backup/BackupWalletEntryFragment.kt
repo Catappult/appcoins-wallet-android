@@ -1,5 +1,6 @@
 package com.asfoundation.wallet.backup
 
+import com.appcoins.wallet.core.utils.android_common.extensions.preventScreenshots
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -60,6 +61,7 @@ class BackupWalletEntryFragment : BasePageViewFragment(), Navigator {
 
   override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
     super.onViewCreated(view, savedInstanceState)
+    preventScreenshots()
     viewModel.walletAddress = requireArguments().getString(WALLET_ADDRESS_KEY) ?: ""
     viewModel.walletName = requireArguments().getString(WALLET_NAME) ?: ""
     viewModel.showBalance(viewModel.walletAddress)

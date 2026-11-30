@@ -4,8 +4,13 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.util.Base64
+import android.view.Window
+import android.view.WindowManager
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import java.util.WeakHashMap
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.DecimalFormat
@@ -75,6 +80,10 @@ fun String.convertToBase64Url(): String {
   )
 }
 
+/** Percent-encodes a value for use in a URL query string; null becomes empty. */
+fun String?.urlEncoded(): String =
+  java.net.URLEncoder.encode(this ?: "", "UTF-8").replace("+", "%20")
+
 fun String?.isEmailValid(): Boolean {
   return !this.isNullOrBlank() && android.util.Patterns.EMAIL_ADDRESS.matcher(this)
     .matches()
@@ -107,4 +116,26 @@ inline fun Context.getActivity(): Activity? {
     context = context.baseContext
   }
   return null
+}
+
+// How many live screens asked for FLAG_SECURE on each window: two can overlap during navigation.
+private val secureScreens = WeakHashMap<Window, Int>()
+
+/**
+ * Keeps this screen out of screenshots, screen recordings and the recents preview while its view
+ * exists. Call from onViewCreated on screens that show or take wallet secrets.
+ */
+fun Fragment.preventScreenshots() {
+  viewLifecycleOwner.lifecycle.addObserver(LifecycleEventObserver { _, event ->
+    val window = activity?.window ?: return@LifecycleEventObserver
+    val delta = when (event) {
+      Lifecycle.Event.ON_CREATE -> 1
+      Lifecycle.Event.ON_DESTROY -> -1
+      else -> return@LifecycleEventObserver
+    }
+    val count = ((secureScreens[window] ?: 0) + delta).coerceAtLeast(0)
+    secureScreens[window] = count
+    if (count > 0) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+    else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+  })
 }
