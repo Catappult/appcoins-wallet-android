@@ -22,7 +22,7 @@ grep -q "application-debuggable" <<<"$badging" && fail "APK is debuggable"
 
 # apksigner words the signer differently across build-tools versions, so match any signer line.
 signers=$("$BUILD_TOOLS/apksigner" verify --print-certs "$APK" 2>&1) || fail "apksigner ($BUILD_TOOLS) rejected the APK: $signers"
-cert=$(sed -n 's/^Signer.*certificate SHA-256 digest: //p' <<<"$signers" | sort -u)
+cert=$(sed -n 's/^.*Signer.*certificate SHA-256 digest: //p' <<<"$signers" | sort -u)
 [ "$cert" = "$EXPECTED_CERT" ] || fail "signed with certificate ${cert:-<none>}, expected the production one. apksigner ($BUILD_TOOLS) said: $signers"
 
 # Without this UUID Sentry cannot match crashes to the uploaded R8 mapping.
