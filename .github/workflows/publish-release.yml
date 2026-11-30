@@ -2,14 +2,15 @@ name: Publish Release
 
 # Step 2 of a release. Runs when a version bump lands on master (the release pull request is
 # merged): builds both signed release APKs, uploads each R8 mapping to Sentry, checks the APKs,
-# then waits for an approval on the "production" environment before creating the GitHub release
-# vX.Y.Z with the APKs attached.
+# then creates the GitHub release vX.Y.Z with the APKs attached. Both the build and the release
+# wait for an approval on the "production" environment.
 #
 # Started by hand on any other branch it is a test run: same build, upload, checks and approval,
 # but it ends in a draft release (no tag, not public) to delete afterwards.
 #
 # Needs, besides the secrets the PR build already uses:
 #   secret    SENTRY_AUTH_TOKEN                       (scopes: org:read, project:releases)
+#   secret    SENTRY_CI_KEY, in the "production" environment (lets runners through the Sentry proxy)
 #   variables SENTRY_URL, SENTRY_ORG, SENTRY_PROJECT
 #
 # mapping.txt is never stored on GitHub: this repository is public and the mapping undoes the
@@ -72,7 +73,11 @@ jobs:
     strategy:
       matrix:
         flavor: [aptoide, gp]
+    # The Sentry proxy only lets GitHub runners through with SENTRY_CI_KEY, which lives in this
+    # environment, so the build waits for an approval too.
+    environment: production
     env:
+      CUSTOM_HEADER: "X-CI-Key: ${{ secrets.SENTRY_CI_KEY }}" # sentry-cli adds it to every request
       SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
       SENTRY_URL: ${{ vars.SENTRY_URL }}
       SENTRY_ORG: ${{ vars.SENTRY_ORG }}
@@ -88,13 +93,14 @@ jobs:
           for v in SENTRY_AUTH_TOKEN SENTRY_URL SENTRY_ORG SENTRY_PROJECT; do
             [ -n "${!v}" ] || { echo "::error::$v is not set; a release without its mapping in Sentry has unreadable crashes."; exit 1; }
           done
-          # Fail now, not after the build: check that this runner can reach Sentry and the token works.
-          reach=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "${SENTRY_URL%/}/api/0/" || true)
-          auth=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 -H "Authorization: Bearer $SENTRY_AUTH_TOKEN" \
-            "${SENTRY_URL%/}/api/0/projects/$SENTRY_ORG/$SENTRY_PROJECT/" || true)
-          echo "Sentry without token: HTTP $reach, project with token: HTTP $auth"
+          # Fail now, not after the build: ask for the upload settings the same way sentry-cli will.
+          # Only the upload endpoints are open to GitHub runners, and only with the CI header.
+          auth=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 -H "$CUSTOM_HEADER" \
+            -H "Authorization: Bearer $SENTRY_AUTH_TOKEN" \
+            "${SENTRY_URL%/}/api/0/organizations/$SENTRY_ORG/chunk-upload/" || true)
+          echo "Sentry chunk-upload: HTTP $auth"
           if [ "$auth" != "200" ]; then
-            msg="Sentry answered HTTP $auth for the project (HTTP $reach without a token)."
+            msg="Sentry answered HTTP $auth for the upload endpoint (check SENTRY_CI_KEY and SENTRY_AUTH_TOKEN)."
             if [ "$MODE" = "test" ]; then
               echo "::warning::$msg Test run: building without the mapping upload."
               echo "SENTRY_AUTH_TOKEN=" >> "$GITHUB_ENV"
