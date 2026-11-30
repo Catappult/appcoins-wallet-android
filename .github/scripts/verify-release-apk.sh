@@ -20,8 +20,10 @@ grep -q "^package: name='$EXPECTED_PACKAGE' versionCode='$EXPECTED_CODE' version
   || fail "expected $EXPECTED_PACKAGE $EXPECTED_NAME ($EXPECTED_CODE), got: $(grep '^package:' <<<"$badging")"
 grep -q "application-debuggable" <<<"$badging" && fail "APK is debuggable"
 
-cert=$("$BUILD_TOOLS/apksigner" verify --print-certs "$APK" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
-[ "$cert" = "$EXPECTED_CERT" ] || fail "signed with certificate ${cert:-<none>}, expected the production one"
+# apksigner words the signer differently across build-tools versions, so match any signer line.
+signers=$("$BUILD_TOOLS/apksigner" verify --print-certs "$APK" 2>&1) || fail "apksigner ($BUILD_TOOLS) rejected the APK: $signers"
+cert=$(sed -n 's/^Signer.*certificate SHA-256 digest: //p' <<<"$signers" | sort -u)
+[ "$cert" = "$EXPECTED_CERT" ] || fail "signed with certificate ${cert:-<none>}, expected the production one. apksigner ($BUILD_TOOLS) said: $signers"
 
 # Without this UUID Sentry cannot match crashes to the uploaded R8 mapping.
 uuid=$(unzip -p "$APK" assets/sentry-debug-meta.properties 2>/dev/null | sed -n 's/^io\.sentry\.ProguardUuids=//p' || true)

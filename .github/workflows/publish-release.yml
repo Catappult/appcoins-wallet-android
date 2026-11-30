@@ -133,6 +133,7 @@ jobs:
           NAME: ${{ needs.version.outputs.name }}
           CODE: ${{ needs.version.outputs.code }}
         run: |
+          set -o pipefail # without it tee's exit code hides a failed check
           bash .github/scripts/verify-release-apk.sh "app/build/outputs/apk/$FLAVOR/release/"*.apk "$NAME" "$CODE" \
             | tee -a "$GITHUB_STEP_SUMMARY"
 
