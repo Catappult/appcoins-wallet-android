@@ -27,7 +27,6 @@ sentry {
 android {
   namespace = "com.asf.wallet"
 
-  packaging { jniLibs { excludes += listOf("**/x86_64/libnative-lib.so") } }
   externalNativeBuild {
     cmake { path = file("src/main/cpp/CMakeLists.txt") }
   }
@@ -55,7 +54,6 @@ android {
 
 dependencies {
   implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.jar", "*.aar"))))
-  implementation(project(":legacy:tn"))
   implementation(project(":legacy:airdrop"))
   implementation(project(":legacy:billing"))
   implementation(project(":legacy:gamification"))

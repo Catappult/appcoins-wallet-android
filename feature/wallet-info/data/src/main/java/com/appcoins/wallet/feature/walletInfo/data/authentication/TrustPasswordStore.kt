@@ -1,12 +1,11 @@
 package com.appcoins.wallet.feature.walletInfo.data.authentication
 
 import android.content.Context
-import android.os.Build
 import android.preference.PreferenceManager
+import android.util.Base64
 import android.widget.Toast
 import com.appcoins.wallet.core.utils.jvm_common.Logger
 import com.appcoins.wallet.feature.walletInfo.data.authentication.KS.ANDROID_KEY_STORE
-import com.wallet.pwd.trustapp.PasswordManager
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.reactivex.Completable
 import io.reactivex.Single
@@ -28,41 +27,38 @@ class TrustPasswordStore @Inject constructor(
   companion object {
     private val TAG = TrustPasswordStore::class.java.simpleName
     private const val DEFAULT_WALLET = "0x123456789"
+    private const val LEGACY_SUFFIX = "-pwd"
   }
 
   init {
     migrate()
   }
 
+  /**
+   * Moves passwords saved by the pre-Android 6 store ("<address>-pwd" preferences) into the
+   * Keystore, then deletes the old entry so this runs once per wallet.
+   */
   private fun migrate() {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
-      return
-    }
     val pref =
       PreferenceManager.getDefaultSharedPreferences(context)
-    val passwords = pref.all
-    for (key in passwords.keys) {
-      if (key.contains("-pwd")) {
-        val address = key.replace("-pwd", "")
-        try {
-          KS.put(context,
-            address.lowercase(getDefault()), PasswordManager.getPassword(address, context))
-        } catch (ex: Exception) {
-          Toast.makeText(context, "Could not process passwords.", Toast.LENGTH_LONG)
-            .show()
-          ex.printStackTrace()
-        }
+    for ((key, value) in pref.all) {
+      if (!key.endsWith(LEGACY_SUFFIX) || value !is String) continue
+      val address = key.removeSuffix(LEGACY_SUFFIX)
+      try {
+        val password = LegacyWalletPasswords.decrypt(Base64.decode(value, Base64.DEFAULT))
+        KS.put(context, address.lowercase(getDefault()), password)
+        pref.edit().remove(key).apply()
+      } catch (ex: Exception) {
+        Toast.makeText(context, "Could not process passwords.", Toast.LENGTH_LONG)
+          .show()
+        logger.log(TAG, "Failed to migrate a legacy wallet password", ex)
       }
     }
   }
 
   override fun getPassword(address: String): Single<String> {
     return Single.fromCallable {
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-        return@fromCallable String(KS.get(context, address))
-      } else {
-        return@fromCallable PasswordManager.getPassword(address, context)
-      }
+      String(KS.get(context, address))
     }
       .onErrorResumeNext { throwable: Throwable? ->
         logError(throwable)
@@ -72,17 +68,7 @@ class TrustPasswordStore @Inject constructor(
 
   override fun setPassword(address: String, password: String): Completable {
     return Completable.fromAction {
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-        KS.put(context, address, password)
-      } else {
-        try {
-          PasswordManager.setPassword(address, password, context)
-        } catch (e: Exception) {
-          val exception = ServiceErrorException(ServiceErrorException.KEY_STORE_ERROR)
-          logger.log(TAG, exception)
-          throw exception
-        }
-      }
+      KS.put(context, address, password)
     }
   }
 
@@ -101,30 +87,16 @@ class TrustPasswordStore @Inject constructor(
 
   private fun getPasswordFallBack(walletAddress: String): Single<String> {
     return Single.fromCallable {
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-        try {
-          return@fromCallable String(KS.get(context, DEFAULT_WALLET))
-        } catch (ex: Exception) {
-          logger.log(TAG, ex.message, ex)
-          val exception = ServiceErrorException(
-            ServiceErrorException.KEY_STORE_ERROR,
-            "Failed to get the password from the store."
-          )
-          logError(exception)
-          throw exception
-        }
-      } else {
-        try {
-          return@fromCallable PasswordManager.getPassword(DEFAULT_WALLET, context)
-        } catch (ex: Exception) {
-          logger.log(TAG, ex.message, ex)
-          val exception = ServiceErrorException(
-            ServiceErrorException.KEY_STORE_ERROR,
-            "Failed to get the password from the password manager."
-          )
-          logError(exception)
-          throw exception
-        }
+      try {
+        return@fromCallable String(KS.get(context, DEFAULT_WALLET))
+      } catch (ex: Exception) {
+        logger.log(TAG, ex.message, ex)
+        val exception = ServiceErrorException(
+          ServiceErrorException.KEY_STORE_ERROR,
+          "Failed to get the password from the store."
+        )
+        logError(exception)
+        throw exception
       }
     }
       .flatMap { password: String ->
