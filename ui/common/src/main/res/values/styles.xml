@@ -41,7 +41,7 @@
     <item name="android:windowIsFloating">false</item>
     <item name="bottomSheetStyle">@style/AppModalStyle</item>
     <item name="behavior_draggable">false</item>
-    <item name="android:windowSoftInputMode">adjustResize|stateVisible</item>
+    <item name="android:windowSoftInputMode">adjustResize</item>
   </style>
 
   <style name="AppBottomSheetDialogThemeDraggable" parent="@style/AppBottomSheetDialogThemeNotDraggable">
