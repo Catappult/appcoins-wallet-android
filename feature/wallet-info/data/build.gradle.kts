@@ -28,7 +28,6 @@ dependencies {
   implementation(project(":core:analytics"))
   implementation(project(":core:shared-preferences"))
   implementation(project(":legacy:billing"))
-  implementation(project(":legacy:tn"))
   implementation(project(":legacy:ethereumj-android"))
   implementation(project(":legacy:gamification"))
   implementation(project(":ui:common"))

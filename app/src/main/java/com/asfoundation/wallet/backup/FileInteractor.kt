@@ -3,12 +3,8 @@ package com.asfoundation.wallet.backup
 import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
-import android.os.Build
-import android.os.Environment
 import android.provider.OpenableColumns
-import androidx.core.content.FileProvider
 import androidx.core.database.getStringOrNull
-import com.asf.wallet.BuildConfig
 import com.asfoundation.wallet.entity.WalletKeyStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.reactivex.Single
@@ -24,18 +20,6 @@ class FileInteractor @Inject constructor(
   @param:ApplicationContext private val context: Context,
   private val contentResolver: ContentResolver
 ) {
-
-  //If android Q or above, the user must choose the directory so that the file isn't deleted when the app is uninstall
-  fun getDownloadPath(): File? =
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-      @Suppress("DEPRECATION")
-      Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-    } else {
-      null
-    }
-
-  fun getUriFromFile(file: File): Uri =
-    FileProvider.getUriForFile(context, BuildConfig.APPLICATION_ID + ".provider", file)
 
   fun readFile(fileUri: Uri?): Single<WalletKeyStore> = Single
     .fromCallable {

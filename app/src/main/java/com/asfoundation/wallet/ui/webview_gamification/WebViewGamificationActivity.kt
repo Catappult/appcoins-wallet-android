@@ -1,5 +1,6 @@
 package com.asfoundation.wallet.ui.webview_gamification
 
+import com.asfoundation.wallet.ui.webview_payment.isTrustedWebUrl
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
@@ -95,6 +96,11 @@ class WebViewGamificationActivity : AppCompatActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     setResult(Activity.RESULT_CANCELED, Intent())
+    // Only our own pages may get the JavaScript bridge.
+    if (!isTrustedWebUrl(intent.getStringExtra(URL))) {
+      finish()
+      return
+    }
     requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LOCKED
     setKeyboardListener()
     userAgentInterceptor = UserAgentInterceptor(context, commonsPreferencesDataSource)

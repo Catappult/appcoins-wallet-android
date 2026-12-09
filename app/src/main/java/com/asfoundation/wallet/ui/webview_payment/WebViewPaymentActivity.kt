@@ -138,6 +138,11 @@ class WebViewPaymentActivity : AppCompatActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     PaymentOverlayHandle.register(this)
+    // Only our own pages may get the JavaScript bridge.
+    if (!isTrustedWebUrl(intent.getStringExtra(URL))) {
+      finish()
+      return
+    }
     requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LOCKED
     overridePendingTransition(R.anim.slide_in_bottom, R.anim.stay)
     setKeyboardListener()
