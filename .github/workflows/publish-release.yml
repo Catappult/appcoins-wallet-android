@@ -12,6 +12,9 @@ name: Publish Release
 #   secret    SENTRY_AUTH_TOKEN                       (scopes: org:read, project:releases)
 #   secret    SENTRY_CI_KEY, in the "production" environment (lets runners through the Sentry proxy)
 #   variables SENTRY_URL, SENTRY_ORG, SENTRY_PROJECT
+#   secret    RELEASE_SIGNING_PROPERTIES, in the "production" environment: the
+#             BDS_WALLET_STORE_PASSWORD, BDS_WALLET_KEY_ALIAS and BDS_WALLET_KEY_PASSWORD lines,
+#             kept out of GRADLE_PROPERTIES so branch builds never get them
 #
 # mapping.txt is never stored on GitHub: this repository is public and the mapping undoes the
 # obfuscation. Sentry keeps it.
@@ -118,7 +121,11 @@ jobs:
         with:
           keystore-release-base64: ${{ secrets.BDS_WALLET_RELEASE_KEYSTORE_BASE64 }}
           google-services-json-release: ${{ secrets.GOOGLE_SERVICES_JSON_RELEASE }}
-          gradle-properties: ${{ secrets.GRADLE_PROPERTIES }}
+          # The release signing values live only in the production environment. Appended last, so
+          # they override any copy still in GRADLE_PROPERTIES; empty until that secret exists.
+          gradle-properties: |
+            ${{ secrets.GRADLE_PROPERTIES }}
+            ${{ secrets.RELEASE_SIGNING_PROPERTIES }}
 
       - name: Build release APK
         env:
