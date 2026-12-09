@@ -33,8 +33,8 @@ android {
 
   defaultConfig {
     applicationId = "com.appcoins.wallet"
-    versionCode = 395
-    versionName = "5.0.5"
+    versionCode = 396
+    versionName = "5.0.6"
 
     externalNativeBuild {
       cmake {
