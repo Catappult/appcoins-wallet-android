@@ -2,11 +2,13 @@ name: Publish Release
 
 # Step 2 of a release. Runs when a version bump lands on master (the release pull request is
 # merged): builds both signed release APKs, uploads each R8 mapping to Sentry, checks the APKs,
-# then creates the GitHub release vX.Y.Z with the APKs attached. Both the build and the release
-# wait for an approval on the "production" environment.
+# sends the gp APK and its mapping to Google Play as a draft production release (rolled out by
+# hand in the Play Console), then creates the GitHub release vX.Y.Z with the APKs attached.
+# Both the build and the release wait for an approval on the "production" environment.
 #
 # Started by hand on any other branch it is a test run: same build, upload, checks and approval,
-# but it ends in a draft release (no tag, not public) to delete afterwards.
+# but it ends in a draft release (no tag, not public) to delete afterwards, and only checks the
+# Google Play key without uploading.
 #
 # Needs, besides the secrets the PR build already uses:
 #   secret    SENTRY_AUTH_TOKEN                       (scopes: org:read, project:releases)
@@ -15,9 +17,12 @@ name: Publish Release
 #   secret    RELEASE_SIGNING_PROPERTIES, in the "production" environment: the
 #             BDS_WALLET_STORE_PASSWORD, BDS_WALLET_KEY_ALIAS and BDS_WALLET_KEY_PASSWORD lines,
 #             kept out of GRADLE_PROPERTIES so branch builds never get them
+#   secret    PLAY_SERVICE_ACCOUNT_JSON, in the "production" environment: JSON key of a service
+#             account invited in the Play Console with release rights on this app. Without it the
+#             Play step only warns, and the upload stays manual.
 #
 # mapping.txt is never stored on GitHub: this repository is public and the mapping undoes the
-# obfuscation. Sentry keeps it.
+# obfuscation. Sentry, Crashlytics and Google Play keep it.
 
 on:
   push:
@@ -141,6 +146,23 @@ jobs:
           set -o pipefail # without it tee's exit code hides a failed check
           bash .github/scripts/verify-release-apk.sh "app/build/outputs/apk/$FLAVOR/release/"*.apk "$NAME" "$CODE" \
             | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # Here and not in its own job: mapping.txt exists only on this runner, never as an artifact.
+      - name: Send to Google Play as a draft
+        if: matrix.flavor == 'gp'
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          NAME: ${{ needs.version.outputs.name }}
+          CODE: ${{ needs.version.outputs.code }}
+          MODE: ${{ needs.version.outputs.mode }}
+        run: |
+          if [ -z "$PLAY_SERVICE_ACCOUNT_JSON" ]; then
+            echo "::warning::PLAY_SERVICE_ACCOUNT_JSON is not set: upload the gp APK and its mapping to Google Play by hand."
+            exit 0
+          fi
+          set -o pipefail
+          bash .github/scripts/play-draft-release.sh app/build/outputs/apk/gp/release/*.apk \
+            app/build/outputs/mapping/gpRelease/mapping.txt "$NAME" "$CODE" "$MODE" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Upload release APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
