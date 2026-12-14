@@ -23,4 +23,5 @@ dependencies {
   implementation(libs.bundles.rx)
   implementation(libs.kotlin.coroutines.rx2)
   implementation(libs.google.material)
+  implementation(libs.androidx.documentfile)
 }

@@ -54,7 +54,7 @@ junit_version = "4.13.2"
 kotlin_version = "2.3.0"
 ksp_version = "2.3.4"
 lottie_version = "6.1.0"
-material_version = "1.5.0"
+material_version = "1.14.0"
 michel_bull_kotlin_result = "1.1.16"
 mockito_version = "5.14.1"
 okhttp_version = "4.8.1"
@@ -151,6 +151,7 @@ network-okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp
 
 google-gson = { module = "com.google.code.gson:gson", version.ref = "gson_version" }
 google-material = { module = "com.google.android.material:material", version.ref = "material_version" }
+androidx-documentfile = { module = "androidx.documentfile:documentfile", version = "1.0.0" }
 google-services = { module = "com.google.gms:google-services", version.ref = "google_services" }
 google-play-services = { module = "com.google.android.gms:play-services-vision", version.ref = "play_services_vision_version" }
 google-zxing = { module = "com.google.zxing:core", version.ref = "zxing_version" }
