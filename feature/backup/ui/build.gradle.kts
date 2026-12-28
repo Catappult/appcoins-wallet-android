@@ -33,7 +33,6 @@ dependencies {
   implementation(libs.viewbinding.delegate)
   implementation(libs.androidx.fragment.ktx)
   implementation(libs.google.material)
-  implementation(libs.androidx.documentfile)
   implementation(libs.bundles.androidx.compose)
   implementation(libs.bundles.coil)
   implementation(libs.google.gson)
