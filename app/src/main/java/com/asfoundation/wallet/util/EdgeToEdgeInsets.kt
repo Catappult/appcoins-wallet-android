@@ -27,9 +27,11 @@ object EdgeToEdgeInsets {
 
   /**
    * Turns on edge-to-edge (the call Play asks for instead of the deprecated bar-color APIs) and
-   * pads the Activity's content view by the system-bar and IME insets. The insets are consumed:
-   * views below would otherwise pad by them again (Compose `statusBarsPadding()`, the
-   * `fitsSystemWindows` that MainActivity's theme inherits from `SplashTheme`).
+   * pads the Activity's content view by the system-bar, display-cutout and IME insets. The
+   * cutout matters in landscape: edge-to-edge lets the window reach under the notch, which the
+   * non-edge-to-edge window kept clear of on Android 9-15. The insets are consumed: views below
+   * would otherwise pad by them again (Compose `statusBarsPadding()`, the `fitsSystemWindows` that
+   * MainActivity's theme inherits from `SplashTheme`).
    */
   fun apply(activity: Activity) {
     val window = activity.window ?: return
@@ -48,7 +50,8 @@ object EdgeToEdgeInsets {
     val content = activity.findViewById<View>(android.R.id.content) ?: return
     ViewCompat.setOnApplyWindowInsetsListener(content) { view, insets ->
       val bars = insets.getInsets(
-        WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime()
+        WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or
+          WindowInsetsCompat.Type.ime()
       )
       view.updatePadding(
         left = bars.left,
