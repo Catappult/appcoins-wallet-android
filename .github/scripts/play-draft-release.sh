@@ -53,13 +53,26 @@ if [ "$taken" = "true" ]; then
   exit 0
 fi
 
+# A new draft next to a staged rollout has been reported to halt that rollout
+# (r0adkll/upload-google-play#179), so leave Play alone while one is in progress.
+track=$(api "$API/edits/$EDIT/tracks/production")
+if jq -e 'any(.releases[]?; .status == "inProgress")' <<<"$track" > /dev/null; then
+  api -X DELETE "$API/edits/$EDIT" > /dev/null
+  echo "::warning::A staged rollout is in progress on production, so no draft was created. Upload $NAME ($CODE) and its mapping by hand once the rollout is complete."
+  exit 0
+fi
+
 api -X POST -H 'Content-Type: application/vnd.android.package-archive' --data-binary "@$APK" \
   "$UPLOAD/edits/$EDIT/apks?uploadType=media" > /dev/null
 api -X POST -H 'Content-Type: application/octet-stream' --data-binary "@$MAPPING" \
   "$UPLOAD/edits/$EDIT/apks/$CODE/deobfuscationFiles/proguard?uploadType=media" > /dev/null
-jq -n --arg name "$NAME" --arg code "$CODE" \
-  '{track: "production", releases: [{name: $name, versionCodes: [$code], status: "draft"}]}' \
+# The update sends the track's other releases back unchanged: the API doesn't say what happens to
+# the ones left out. An older draft is replaced by this one.
+jq --arg name "$NAME" --arg code "$CODE" \
+  '{track: "production", releases: ([.releases[]? | select(.status != "draft")] + [{name: $name, versionCodes: [$code], status: "draft"}])}' \
+  <<<"$track" \
   | api -X PUT -H 'Content-Type: application/json' --data-binary @- "$API/edits/$EDIT/tracks/production" > /dev/null
-api -X POST -d '' "$API/edits/$EDIT:commit" > /dev/null
+# Fail rather than cancel changes that are in Google's review (the default cancels and resubmits them).
+api -X POST -d '' "$API/edits/$EDIT:commit?changesInReviewBehavior=ERROR_IF_IN_REVIEW" > /dev/null
 
 echo "Google Play: draft production release $NAME ($CODE) created with its mapping. Review and roll it out in the Play Console."

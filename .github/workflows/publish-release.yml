@@ -147,9 +147,20 @@ jobs:
           bash .github/scripts/verify-release-apk.sh "app/build/outputs/apk/$FLAVOR/release/"*.apk "$NAME" "$CODE" \
             | tee -a "$GITHUB_STEP_SUMMARY"
 
+      - name: Upload release APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-apk-${{ matrix.flavor }}
+          path: app/build/outputs/apk/${{ matrix.flavor }}/release/*.apk
+          retention-days: ${{ needs.version.outputs.mode == 'test' && 1 || 7 }}
+          if-no-files-found: error
+
       # Here and not in its own job: mapping.txt exists only on this runner, never as an artifact.
+      # After the artifact upload and allowed to fail on a release, so a Play problem doesn't block
+      # the GitHub release. A test run still fails: checking the key is its whole point.
       - name: Send to Google Play as a draft
         if: matrix.flavor == 'gp'
+        continue-on-error: ${{ needs.version.outputs.mode != 'test' }}
         env:
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           NAME: ${{ needs.version.outputs.name }}
@@ -162,15 +173,8 @@ jobs:
           fi
           set -o pipefail
           bash .github/scripts/play-draft-release.sh app/build/outputs/apk/gp/release/*.apk \
-            app/build/outputs/mapping/gpRelease/mapping.txt "$NAME" "$CODE" "$MODE" | tee -a "$GITHUB_STEP_SUMMARY"
-
-      - name: Upload release APK
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: release-apk-${{ matrix.flavor }}
-          path: app/build/outputs/apk/${{ matrix.flavor }}/release/*.apk
-          retention-days: ${{ needs.version.outputs.mode == 'test' && 1 || 7 }}
-          if-no-files-found: error
+            app/build/outputs/mapping/gpRelease/mapping.txt "$NAME" "$CODE" "$MODE" | tee -a "$GITHUB_STEP_SUMMARY" \
+            || { echo "::warning::The Google Play draft upload failed: upload the gp APK and its mapping by hand."; exit 1; }
 
   publish:
     name: Publish GitHub release
