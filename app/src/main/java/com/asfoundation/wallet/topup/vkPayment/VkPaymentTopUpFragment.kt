@@ -20,7 +20,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
@@ -98,11 +98,12 @@ class VkPaymentTopUpFragment : BasePageViewFragment(),
   }
 
   @Composable
-  @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
   private fun MainContent() {
     val state by viewModel.stateFlow.collectAsState()
     BackHandler { viewModel.onBackPressed() }
-    Scaffold(containerColor = styleguide_dark) { _ ->
+    // No padding for the status and navigation bars here: EdgeToEdgeInsets already pads every
+    // activity's content for them. If this screen ever draws under a bar, look there first.
+    Surface(modifier = Modifier.fillMaxSize(), color = styleguide_dark) {
       when (val screen = state.screen) {
         VkTopUpScreen.Loading,
         VkTopUpScreen.Confirming -> Loading()
