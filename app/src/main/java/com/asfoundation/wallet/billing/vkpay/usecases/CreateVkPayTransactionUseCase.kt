@@ -7,6 +7,7 @@ import com.appcoins.wallet.core.walletservices.WalletService
 import com.appcoins.wallet.feature.promocode.data.use_cases.GetCurrentPromoCodeUseCase
 import com.asfoundation.wallet.billing.vkpay.repository.VkPayRepository
 import io.reactivex.Single
+import kotlinx.coroutines.rx2.rxSingle
 import javax.inject.Inject
 
 class CreateVkPayTransactionUseCase @Inject constructor(
@@ -33,26 +34,29 @@ class CreateVkPayTransactionUseCase @Inject constructor(
         val address = pair.first
         val attrEntity = pair.second
         getCurrentPromoCodeUseCase().flatMap { promoCode ->
-          vkPayRepository.createTransaction(
-            price = price,
-            reference = reference,
-            walletAddress = address,
-            origin = origin,
-            packageName = packageName,
-            metadata = metadata,
-            sku = sku,
-            callbackUrl = callbackUrl,
-            transactionType = transactionType,
-            entityOemId = attrEntity.oemId,
-            entityDomain = attrEntity.domain,
-            entityPromoCode = promoCode.code,
-            userWallet = address,
-            referrerUrl = referrerUrl,
-            guestWalletId = guestWalletId,
-            method = METHOD_VK_PAY,
-            email = email,
-            phone = phone
-          )
+          // The in-app purchase and onboarding screens are still RxJava (DOT-416).
+          rxSingle {
+            vkPayRepository.createTransaction(
+              price = price,
+              reference = reference,
+              walletAddress = address,
+              origin = origin,
+              packageName = packageName,
+              metadata = metadata,
+              sku = sku,
+              callbackUrl = callbackUrl,
+              transactionType = transactionType,
+              entityOemId = attrEntity.oemId,
+              entityDomain = attrEntity.domain,
+              entityPromoCode = promoCode.code,
+              userWallet = address,
+              referrerUrl = referrerUrl,
+              guestWalletId = guestWalletId,
+              method = METHOD_VK_PAY,
+              email = email,
+              phone = phone
+            )
+          }
         }
       }
   }

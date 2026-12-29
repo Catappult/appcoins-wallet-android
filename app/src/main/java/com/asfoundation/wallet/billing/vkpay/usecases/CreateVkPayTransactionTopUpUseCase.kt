@@ -13,16 +13,16 @@ class CreateVkPayTransactionTopUpUseCase @Inject constructor(
   private val vkPayRepository: VkPayRepository,
 ) {
 
-  // The repository stays RxJava while the in-app purchase and onboarding screens share it.
   suspend operator fun invoke(price: VkPrice): VkPayTransaction =
     vkPayRepository.createTransaction(
       price = price,
+      // WalletService is RxJava for the whole app, so its answer is awaited here.
       walletAddress = walletService.getWalletAddress().await(),
       packageName = BuildConfig.APPLICATION_ID,
       transactionType = TOP_UP_TRANSACTION_TYPE,
       method = METHOD_VK_PAY,
       hostedCheckout = true,
-    ).await()
+    )
 
   private companion object {
     private const val TOP_UP_TRANSACTION_TYPE = "TOPUP"

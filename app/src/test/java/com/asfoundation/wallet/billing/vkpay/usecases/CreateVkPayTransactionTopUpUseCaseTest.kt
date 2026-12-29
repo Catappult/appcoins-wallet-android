@@ -3,6 +3,7 @@ package com.asfoundation.wallet.billing.vkpay.usecases
 import com.appcoins.wallet.core.network.microservices.model.VkPrice
 import com.appcoins.wallet.core.walletservices.WalletService
 import com.asfoundation.wallet.billing.vkpay.repository.VkPayRepository
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
@@ -17,7 +18,7 @@ internal class CreateVkPayTransactionTopUpUseCaseTest {
   fun `top-up asks for the hosted checkout`() {
     val hostedCheckout = slot<Boolean>()
     val repository = mockk<VkPayRepository> {
-      every {
+      coEvery {
         createTransaction(
           price = any(), reference = any(), walletAddress = "0xabc", origin = any(),
           packageName = any(), metadata = any(), sku = any(), callbackUrl = any(),
@@ -26,7 +27,7 @@ internal class CreateVkPayTransactionTopUpUseCaseTest {
           guestWalletId = any(), method = "vk_pay", email = any(), phone = any(),
           hostedCheckout = capture(hostedCheckout),
         )
-      } returns Single.just(mockk())
+      } returns mockk()
     }
     val walletService = mockk<WalletService> {
       every { getWalletAddress() } returns Single.just("0xabc")

@@ -9,10 +9,10 @@ import retrofit2.http.Query
 interface VkPayApi {
 
   @POST("8.20240524/gateways/vkpay/transactions")
-  fun createTransaction(
+  suspend fun createTransaction(
     @Query("wallet.address") walletAddress: String,
     @Body vkPayPaymentRequest: VkPayPaymentRequest
-  ): Single<VkTransactionResponse>
+  ): VkTransactionResponse
 
 
   @POST("8.20231001/mock/vkpay")
