@@ -5,40 +5,40 @@ import com.appcoins.wallet.core.network.microservices.model.VkPayPaymentRequest
 import com.appcoins.wallet.core.network.microservices.model.VkPayTransaction
 import com.appcoins.wallet.core.network.microservices.model.VkPrice
 import com.appcoins.wallet.core.network.microservices.model.VkTransactionResponse
-import com.appcoins.wallet.core.utils.android_common.RxSchedulers
 import com.appcoins.wallet.core.utils.properties.HostProperties
-import io.reactivex.Single
+import kotlinx.coroutines.CancellationException
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import retrofit2.HttpException
 import javax.inject.Inject
 
 class VkPayRepository @Inject constructor(
   private val vkPayApi: VkPayApi,
-  private val rxSchedulers: RxSchedulers,
 ) {
 
-  fun createTransaction(
+  // A top-up names only price, wallet, package, type and method. The rest describes an in-app
+  // purchase; email and phone are read by the broker for the SDK payload only.
+  suspend fun createTransaction(
     price: VkPrice,
-    reference: String?,
+    reference: String? = null,
     walletAddress: String,
-    origin: String?,
+    origin: String? = null,
     packageName: String?,
-    metadata: String?,
-    sku: String?,
-    callbackUrl: String?,
+    metadata: String? = null,
+    sku: String? = null,
+    callbackUrl: String? = null,
     transactionType: String,
-    entityOemId: String?,
-    entityDomain: String?,
-    entityPromoCode: String?,
-    userWallet: String?,
-    referrerUrl: String?,
-    guestWalletId: String?,
+    entityOemId: String? = null,
+    entityDomain: String? = null,
+    entityPromoCode: String? = null,
+    userWallet: String? = null,
+    referrerUrl: String? = null,
+    guestWalletId: String? = null,
     method: String?,
-    email: String,
-    phone: String,
+    email: String = "",
+    phone: String = "",
     hostedCheckout: Boolean = false,
-  ): Single<VkPayTransaction> =
-    vkPayApi.createTransaction(
+  ): VkPayTransaction = try {
+    val response = vkPayApi.createTransaction(
       walletAddress = walletAddress,
       vkPayPaymentRequest = VkPayPaymentRequest(
         callbackUrl = callbackUrl,
@@ -61,31 +61,31 @@ class VkPayRepository @Inject constructor(
         channel = if (hostedCheckout) HOSTED_CHECKOUT_CHANNEL else null,
       )
     )
-      .subscribeOn(rxSchedulers.io)
-      .map { response: VkTransactionResponse ->
-        VkPayTransaction(
-          uid = response.uid,
-          hash = response.hash,
-          status = response.status,
-          amount = response.amount,
-          merchantId = response.merchantId ?: "0",
-          checkoutUrl = checkoutUrl(response),
-        )
-      }
-      .onErrorReturn {
-        val httpException = (it as? HttpException)
-        val errorCode = httpException?.code()
-        val errorContent = httpException?.response()?.errorBody()?.string()
-        VkPayTransaction(
-          uid = null,
-          hash = null,
-          status = null,
-          amount = null,
-          merchantId = errorCode.toString(),
-          errorCode = errorContent ?: "",
-          errorMessage = null,
-        )
-      }
+    VkPayTransaction(
+      uid = response.uid,
+      hash = response.hash,
+      status = response.status,
+      amount = response.amount,
+      merchantId = response.merchantId ?: "0",
+      checkoutUrl = checkoutUrl(response),
+    )
+  } catch (e: CancellationException) {
+    throw e
+  } catch (e: Exception) {
+    // A failed request is reported as a transaction with no uid that carries the error.
+    val httpException = (e as? HttpException)
+    val errorCode = httpException?.code()
+    val errorContent = httpException?.response()?.errorBody()?.string()
+    VkPayTransaction(
+      uid = null,
+      hash = null,
+      status = null,
+      amount = null,
+      merchantId = errorCode.toString(),
+      errorCode = errorContent ?: "",
+      errorMessage = null,
+    )
+  }
 
   private fun checkoutUrl(response: VkTransactionResponse): String? {
     val data = response.data ?: return null

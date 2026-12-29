@@ -113,7 +113,7 @@ class WebViewPaymentActivity : AppCompatActivity() {
     const val OSP_TRANSACTION = "ospTransaction"
     private val TAG = "WebView"
     // Schemes the WebView loads itself; anything else is a deep link to an external app.
-    private val WEBVIEW_SCHEMES = setOf("http", "https", "about", "javascript", "data", "blob", "file")
+    val WEBVIEW_SCHEMES = setOf("http", "https", "about", "javascript", "data", "blob", "file")
     val LOGIN_URLS = arrayOf(
       "iap/sign-in",
       "wallet/sign-in",

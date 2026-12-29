@@ -5,14 +5,17 @@ import com.appcoins.wallet.core.network.microservices.model.VkPayPaymentRequest
 import com.appcoins.wallet.core.network.microservices.model.VkPayTransaction
 import com.appcoins.wallet.core.network.microservices.model.VkPrice
 import com.appcoins.wallet.core.network.microservices.model.VkTransactionResponse
-import com.asfoundation.wallet.util.FakeSchedulers
 import com.google.gson.Gson
 import com.google.gson.JsonObject
 import io.reactivex.Single
+import kotlinx.coroutines.runBlocking
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
+import retrofit2.HttpException
+import retrofit2.Response
 
 internal class VkPayRepositoryTest {
 
@@ -37,6 +40,16 @@ internal class VkPayRepositoryTest {
   }
 
   @Test
+  fun `a top-up request carries no email or phone`() {
+    val api = FakeVkPayApi(SDK_RESPONSE)
+
+    create(api, hostedCheckout = true)
+
+    assertFalse(api.sentBody().has("email"))
+    assertFalse(api.sentBody().has("phone_number"))
+  }
+
+  @Test
   fun `hosted checkout response becomes a percent-encoded co vkpay io url`() {
     val api = FakeVkPayApi("""{"uid":"tx1","data":"a+b/c=","signature":"0f9e","merchant_id":"123"}""")
 
@@ -57,46 +70,45 @@ internal class VkPayRepositoryTest {
     assertNull(transaction.checkoutUrl)
   }
 
-  private fun create(api: VkPayApi, hostedCheckout: Boolean): VkPayTransaction {
-    val schedulers = FakeSchedulers()
-    val observer = VkPayRepository(api, schedulers).createTransaction(
+  @Test
+  fun `a broker error becomes a transaction with no uid that carries the error`() {
+    val error = HttpException(Response.error<Any>(400, """{"code":"Body.Invalid"}""".toResponseBody()))
+
+    val transaction = create(FakeVkPayApi(SDK_RESPONSE, failure = error), hostedCheckout = true)
+
+    assertNull(transaction.uid)
+    assertEquals("400", transaction.merchantId)
+    assertEquals("""{"code":"Body.Invalid"}""", transaction.errorCode)
+  }
+
+  private fun create(api: VkPayApi, hostedCheckout: Boolean): VkPayTransaction = runBlocking {
+    VkPayRepository(api).createTransaction(
       price = VkPrice("RUB", "100"),
-      reference = null,
       walletAddress = "0xabc",
-      origin = null,
       packageName = "com.appcoins.wallet",
-      metadata = null,
-      sku = null,
-      callbackUrl = null,
       transactionType = "TOPUP",
-      entityOemId = null,
-      entityDomain = null,
-      entityPromoCode = null,
-      userWallet = null,
-      referrerUrl = null,
-      guestWalletId = null,
       method = "vk_pay",
-      email = "",
-      phone = "",
       hostedCheckout = hostedCheckout,
-    ).test()
-    schedulers.testScheduler.triggerActions()
-    return observer.assertComplete().values().single()
+    )
   }
 
   /** Answers with the broker's JSON, parsed the way Retrofit's Gson converter parses it. */
-  private inner class FakeVkPayApi(private val responseJson: String) : VkPayApi {
+  private inner class FakeVkPayApi(
+    private val responseJson: String,
+    private val failure: Exception? = null,
+  ) : VkPayApi {
     private var request: VkPayPaymentRequest? = null
 
     /** The request as it goes on the wire. */
     fun sentBody(): JsonObject = gson.toJsonTree(request).asJsonObject
 
-    override fun createTransaction(
+    override suspend fun createTransaction(
       walletAddress: String,
       vkPayPaymentRequest: VkPayPaymentRequest
-    ): Single<VkTransactionResponse> {
+    ): VkTransactionResponse {
       request = vkPayPaymentRequest
-      return Single.just(gson.fromJson(responseJson, VkTransactionResponse::class.java))
+      failure?.let { throw it }
+      return gson.fromJson(responseJson, VkTransactionResponse::class.java)
     }
 
     override fun changeVkTransactionStatusDev(
