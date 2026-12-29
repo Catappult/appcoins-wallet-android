@@ -10,27 +10,22 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.Alignment.Companion.CenterVertically
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.appcoins.wallet.core.analytics.analytics.common.ButtonsAnalytics
 import com.appcoins.wallet.core.utils.properties.HostProperties
 import com.appcoins.wallet.ui.common.theme.WalletColors.styleguide_dark
 import com.appcoins.wallet.ui.widgets.GenericError
-import com.appcoins.wallet.ui.widgets.component.Animation
+import com.appcoins.wallet.ui.widgets.component.LoadingAnimation
 import com.asf.wallet.R
 import com.asfoundation.wallet.ui.webview_payment.WebViewPaymentActivity
 
@@ -55,7 +50,7 @@ fun VkPaymentTopUpScreen(
   Surface(modifier = Modifier.fillMaxSize(), color = styleguide_dark) {
     when (screen) {
       VkTopUpScreen.Loading,
-      VkTopUpScreen.Confirming -> Loading()
+      VkTopUpScreen.Confirming -> LoadingAnimation()
 
       is VkTopUpScreen.Checkout -> CheckoutPage(
         url = screen.url,
@@ -72,17 +67,6 @@ fun VkPaymentTopUpScreen(
         buttonAnalytics = buttonsAnalytics
       )
     }
-  }
-}
-
-@Composable
-private fun Loading() {
-  Row(
-    modifier = Modifier.fillMaxSize(),
-    verticalAlignment = CenterVertically,
-    horizontalArrangement = Arrangement.Center
-  ) {
-    Animation(modifier = Modifier.size(104.dp), animationRes = R.raw.loading_wallet)
   }
 }
 
