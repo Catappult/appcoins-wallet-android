@@ -13,11 +13,7 @@ class CreateVkPayTransactionTopUpUseCase @Inject constructor(
   private val vkPayRepository: VkPayRepository,
 ) {
 
-  operator fun invoke(
-    price: VkPrice,
-    email: String,
-    phone: String
-  ): Single<VkPayTransaction> {
+  operator fun invoke(price: VkPrice): Single<VkPayTransaction> {
     return walletService.getWalletAddress()
       .flatMap { address ->
         vkPayRepository.createTransaction(
@@ -37,8 +33,10 @@ class CreateVkPayTransactionTopUpUseCase @Inject constructor(
           referrerUrl = null,
           guestWalletId = null,
           method = METHOD_VK_PAY,
-          email = email,
-          phone = phone
+          // The user signs in on VK's page, so the wallet has no VK email or phone to send.
+          email = "",
+          phone = "",
+          hostedCheckout = true,
         )
       }
   }
