@@ -18,24 +18,10 @@ class CreateVkPayTransactionTopUpUseCase @Inject constructor(
       .flatMap { address ->
         vkPayRepository.createTransaction(
           price = price,
-          reference = null,
           walletAddress = address,
-          origin = null,
           packageName = BuildConfig.APPLICATION_ID,
-          metadata = null,
-          sku = null,
-          callbackUrl = null,
           transactionType = TOP_UP_TRANSACTION_TYPE,
-          entityOemId = null,
-          entityDomain = null,
-          entityPromoCode = null,
-          userWallet = null,
-          referrerUrl = null,
-          guestWalletId = null,
           method = METHOD_VK_PAY,
-          // The user signs in on VK's page, so the wallet has no VK email or phone to send.
-          email = "",
-          phone = "",
           hostedCheckout = true,
         )
       }

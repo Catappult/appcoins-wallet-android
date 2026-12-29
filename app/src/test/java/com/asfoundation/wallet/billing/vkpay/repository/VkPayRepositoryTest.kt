@@ -37,6 +37,16 @@ internal class VkPayRepositoryTest {
   }
 
   @Test
+  fun `a top-up request carries no email or phone`() {
+    val api = FakeVkPayApi(SDK_RESPONSE)
+
+    create(api, hostedCheckout = true)
+
+    assertFalse(api.sentBody().has("email"))
+    assertFalse(api.sentBody().has("phone_number"))
+  }
+
+  @Test
   fun `hosted checkout response becomes a percent-encoded co vkpay io url`() {
     val api = FakeVkPayApi("""{"uid":"tx1","data":"a+b/c=","signature":"0f9e","merchant_id":"123"}""")
 
@@ -61,23 +71,10 @@ internal class VkPayRepositoryTest {
     val schedulers = FakeSchedulers()
     val observer = VkPayRepository(api, schedulers).createTransaction(
       price = VkPrice("RUB", "100"),
-      reference = null,
       walletAddress = "0xabc",
-      origin = null,
       packageName = "com.appcoins.wallet",
-      metadata = null,
-      sku = null,
-      callbackUrl = null,
       transactionType = "TOPUP",
-      entityOemId = null,
-      entityDomain = null,
-      entityPromoCode = null,
-      userWallet = null,
-      referrerUrl = null,
-      guestWalletId = null,
       method = "vk_pay",
-      email = "",
-      phone = "",
       hostedCheckout = hostedCheckout,
     ).test()
     schedulers.testScheduler.triggerActions()

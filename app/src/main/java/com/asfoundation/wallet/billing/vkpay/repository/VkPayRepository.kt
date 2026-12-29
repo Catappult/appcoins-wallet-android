@@ -17,25 +17,27 @@ class VkPayRepository @Inject constructor(
   private val rxSchedulers: RxSchedulers,
 ) {
 
+  // A top-up names only price, wallet, package, type and method. The rest describes an in-app
+  // purchase; email and phone are read by the broker for the SDK payload only.
   fun createTransaction(
     price: VkPrice,
-    reference: String?,
+    reference: String? = null,
     walletAddress: String,
-    origin: String?,
+    origin: String? = null,
     packageName: String?,
-    metadata: String?,
-    sku: String?,
-    callbackUrl: String?,
+    metadata: String? = null,
+    sku: String? = null,
+    callbackUrl: String? = null,
     transactionType: String,
-    entityOemId: String?,
-    entityDomain: String?,
-    entityPromoCode: String?,
-    userWallet: String?,
-    referrerUrl: String?,
-    guestWalletId: String?,
+    entityOemId: String? = null,
+    entityDomain: String? = null,
+    entityPromoCode: String? = null,
+    userWallet: String? = null,
+    referrerUrl: String? = null,
+    guestWalletId: String? = null,
     method: String?,
-    email: String,
-    phone: String,
+    email: String = "",
+    phone: String = "",
     hostedCheckout: Boolean = false,
   ): Single<VkPayTransaction> =
     vkPayApi.createTransaction(
