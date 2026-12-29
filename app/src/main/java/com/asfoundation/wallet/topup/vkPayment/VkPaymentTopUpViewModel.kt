@@ -136,7 +136,7 @@ class VkPaymentTopUpViewModel @Inject constructor(
       awaitBack()
       send(Outcome.Left)
     }
-    val price = VkPrice(value = paymentData.fiatValue, currency = paymentData.fiatCurrencySymbol)
+    val price = VkPrice(value = paymentData.fiatValue, currency = paymentData.fiatCurrencyCode)
     val transaction = orNull { createVkPayTransactionTopUpUseCase(price) }
     earlyBack.cancelAndJoin()
 

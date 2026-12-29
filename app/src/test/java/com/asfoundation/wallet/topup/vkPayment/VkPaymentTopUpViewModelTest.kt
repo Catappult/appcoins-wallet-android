@@ -2,12 +2,14 @@ package com.asfoundation.wallet.topup.vkPayment
 
 import com.appcoins.wallet.core.network.microservices.model.Transaction
 import com.appcoins.wallet.core.network.microservices.model.VkPayTransaction
+import com.appcoins.wallet.core.network.microservices.model.VkPrice
 import com.asfoundation.wallet.billing.vkpay.usecases.CreateVkPayTransactionTopUpUseCase
 import com.asfoundation.wallet.home.usecases.DisplayChatUseCase
 import com.asfoundation.wallet.onboarding_new_payment.use_cases.GetTransactionStatusUseCase
 import com.asfoundation.wallet.topup.TopUpPaymentData
 import androidx.lifecycle.SavedStateHandle
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -71,6 +73,13 @@ internal class VkPaymentTopUpViewModelTest {
 
     assertEquals(VkTopUpScreen.Checkout(CHECKOUT_URL), screen.viewModel.state.screen)
     assertEquals(emptyList<VkPaymentTopUpSideEffect>(), screen.effects)
+  }
+
+  @Test
+  fun `the transaction is created with the currency code, not its symbol`() {
+    startedScreen()
+
+    coVerify { createTransaction(VkPrice(currency = "RUB", value = "100")) }
   }
 
   @Test
@@ -299,7 +308,7 @@ internal class VkPaymentTopUpViewModelTest {
       fiatCurrencyCode = "RUB",
       selectedCurrencyType = "FIAT",
       bonusValue = BigDecimal.ZERO,
-      fiatCurrencySymbol = "RUB",
+      fiatCurrencySymbol = "₽",
       appcValue = "10",
       transactionType = "TOPUP",
       gamificationLevel = 0,
