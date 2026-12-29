@@ -6,6 +6,7 @@ import com.appcoins.wallet.core.network.microservices.model.VkPayTransaction
 import com.appcoins.wallet.core.network.microservices.model.VkPrice
 import com.appcoins.wallet.core.network.microservices.model.VkTransactionResponse
 import com.appcoins.wallet.core.utils.android_common.RxSchedulers
+import com.appcoins.wallet.core.utils.properties.HostProperties
 import io.reactivex.Single
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import retrofit2.HttpException
@@ -90,7 +91,7 @@ class VkPayRepository @Inject constructor(
     val data = response.data ?: return null
     val signature = response.signature ?: return null
     val merchantId = response.merchantId ?: return null
-    return HOSTED_CHECKOUT_URL.toHttpUrl().newBuilder()
+    return HostProperties.VK_PAY_CHECKOUT_URL.toHttpUrl().newBuilder()
       .addQueryParameter("data", data)
       .addQueryParameter("merchant_id", merchantId)
       .addQueryParameter("signature", signature)
@@ -99,8 +100,6 @@ class VkPayRepository @Inject constructor(
   }
 
   private companion object {
-    const val HOSTED_CHECKOUT_URL = "https://co.vkpay.io/"
-
     // Any web channel makes the broker return the hosted-checkout payload. This is the one the
     // wallet's own WebView already uses; DOT-413 decides whether top-up gets a dedicated one.
     const val HOSTED_CHECKOUT_CHANNEL = "ANDROID_WALLET_WEBVIEW"
