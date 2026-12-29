@@ -5,7 +5,7 @@ import com.appcoins.wallet.core.network.microservices.model.VkPrice
 import com.appcoins.wallet.core.walletservices.WalletService
 import com.asf.wallet.BuildConfig
 import com.asfoundation.wallet.billing.vkpay.repository.VkPayRepository
-import io.reactivex.Single
+import kotlinx.coroutines.rx2.await
 import javax.inject.Inject
 
 class CreateVkPayTransactionTopUpUseCase @Inject constructor(
@@ -13,19 +13,16 @@ class CreateVkPayTransactionTopUpUseCase @Inject constructor(
   private val vkPayRepository: VkPayRepository,
 ) {
 
-  operator fun invoke(price: VkPrice): Single<VkPayTransaction> {
-    return walletService.getWalletAddress()
-      .flatMap { address ->
-        vkPayRepository.createTransaction(
-          price = price,
-          walletAddress = address,
-          packageName = BuildConfig.APPLICATION_ID,
-          transactionType = TOP_UP_TRANSACTION_TYPE,
-          method = METHOD_VK_PAY,
-          hostedCheckout = true,
-        )
-      }
-  }
+  // The repository stays RxJava while the in-app purchase and onboarding screens share it.
+  suspend operator fun invoke(price: VkPrice): VkPayTransaction =
+    vkPayRepository.createTransaction(
+      price = price,
+      walletAddress = walletService.getWalletAddress().await(),
+      packageName = BuildConfig.APPLICATION_ID,
+      transactionType = TOP_UP_TRANSACTION_TYPE,
+      method = METHOD_VK_PAY,
+      hostedCheckout = true,
+    ).await()
 
   private companion object {
     private const val TOP_UP_TRANSACTION_TYPE = "TOPUP"

@@ -3,14 +3,19 @@ package com.asfoundation.wallet.topup.vkPayment
 import com.appcoins.wallet.core.network.microservices.model.Transaction
 import com.appcoins.wallet.core.network.microservices.model.VkPayTransaction
 import com.asfoundation.wallet.billing.vkpay.usecases.CreateVkPayTransactionTopUpUseCase
+import com.asfoundation.wallet.home.usecases.DisplayChatUseCase
 import com.asfoundation.wallet.onboarding_new_payment.use_cases.GetTransactionStatusUseCase
 import com.asfoundation.wallet.topup.TopUpPaymentData
+import androidx.lifecycle.SavedStateHandle
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import io.reactivex.Single
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
@@ -39,12 +44,17 @@ internal class VkPaymentTopUpViewModelTest {
   private var brokerStatus = Transaction.Status.PENDING_SERVICE_AUTHORIZATION
   private var created = checkout(uid = "tx1", url = CHECKOUT_URL)
 
+  /** How the broker answers the request to create the transaction. */
+  private var creation: suspend () -> VkPayTransaction = { created }
+
   private val createTransaction = mockk<CreateVkPayTransactionTopUpUseCase> {
-    every { this@mockk.invoke(any()) } answers { Single.just(created) }
+    coEvery { this@mockk.invoke(any()) } coAnswers { creation() }
   }
   private val getTransactionStatus = mockk<GetTransactionStatusUseCase> {
     every { this@mockk.invoke("tx1") } answers { Single.just(transaction(brokerStatus)) }
   }
+
+  private val displayChat = mockk<DisplayChatUseCase>(relaxed = true)
 
   @BeforeEach
   fun setUp() = Dispatchers.setMain(dispatcher)
@@ -179,6 +189,62 @@ internal class VkPaymentTopUpViewModelTest {
   }
 
   @Test
+  fun `back while the transaction is still being created closes the screen`() {
+    creation = { awaitCancellation() }
+    val screen = startedScreen()
+
+    screen.viewModel.onBackPressed()
+    advance(0)
+
+    assertEquals(listOf(VkPaymentTopUpSideEffect.Close), screen.effects)
+  }
+
+  @Test
+  fun `back on the waiting screen closes it`() {
+    val screen = startedScreen()
+
+    screen.viewModel.onCheckoutMessage(PAY_SUCCESS)
+    screen.viewModel.onBackPressed()
+    advance(0)
+
+    assertEquals(listOf(VkPaymentTopUpSideEffect.Close), screen.effects)
+  }
+
+  @Test
+  fun `the page cannot take back a paid message`() {
+    val screen = startedScreen()
+
+    screen.viewModel.onCheckoutMessage(PAY_SUCCESS)
+    screen.viewModel.onCheckoutMessage(PAY_FAIL)
+    screen.viewModel.onCheckoutMessage(CLOSE_CANCEL)
+    advance(0)
+
+    assertEquals(VkTopUpScreen.Confirming, screen.viewModel.state.screen)
+    assertEquals(emptyList<VkPaymentTopUpSideEffect>(), screen.effects)
+  }
+
+  @Test
+  fun `back on the error screen closes it`() {
+    created = checkout(uid = null, url = null)
+    val screen = startedScreen()
+
+    screen.viewModel.onBackPressed()
+    advance(0)
+
+    assertEquals(listOf(VkPaymentTopUpSideEffect.Close), screen.effects)
+  }
+
+  @Test
+  fun `the state carries the transaction, and support chat is opened with it`() {
+    val screen = startedScreen()
+
+    screen.viewModel.launchChat()
+
+    assertEquals("tx1", screen.viewModel.state.transactionUid)
+    verify { displayChat("tx1") }
+  }
+
+  @Test
   fun `a transaction the broker failed shows the error`() {
     val screen = startedScreen()
 
@@ -207,12 +273,12 @@ internal class VkPaymentTopUpViewModelTest {
     val viewModel = VkPaymentTopUpViewModel(
       createVkPayTransactionTopUpUseCase = createTransaction,
       getTransactionStatusUseCase = getTransactionStatus,
-      displayChatUseCase = mockk(relaxed = true),
+      displayChatUseCase = displayChat,
       analytics = mockk(relaxed = true),
+      savedStateHandle = SavedStateHandle(mapOf(VkPaymentTopUpFragment.PAYMENT_DATA to PAYMENT_DATA)),
     )
     val effects = mutableListOf<VkPaymentTopUpSideEffect>()
     collectorScope.launch { viewModel.sideEffectsFlow.toList(effects) }
-    viewModel.start(PAYMENT_DATA)
     scheduler.runCurrent()
     return Screen(viewModel, effects)
   }

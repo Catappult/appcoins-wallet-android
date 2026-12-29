@@ -7,6 +7,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import io.reactivex.Single
+import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -31,9 +32,9 @@ internal class CreateVkPayTransactionTopUpUseCaseTest {
       every { getWalletAddress() } returns Single.just("0xabc")
     }
 
-    CreateVkPayTransactionTopUpUseCase(walletService, repository)(VkPrice("RUB", "100"))
-      .test()
-      .assertComplete()
+    runBlocking {
+      CreateVkPayTransactionTopUpUseCase(walletService, repository)(VkPrice("RUB", "100"))
+    }
 
     assertTrue(hostedCheckout.captured)
   }
