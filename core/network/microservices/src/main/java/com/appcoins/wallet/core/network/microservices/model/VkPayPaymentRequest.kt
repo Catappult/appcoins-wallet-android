@@ -21,6 +21,8 @@ data class VkPayPaymentRequest(
   @SerializedName("method") val method: String?,
   @SerializedName("email") val email: String?,
   @SerializedName("phone_number") val phone: String?,
+  // Null lets the broker derive the channel from the User-Agent, which selects the SDK payload.
+  @SerializedName("channel") val channel: String? = null,
 )
 
 data class VkPrice(

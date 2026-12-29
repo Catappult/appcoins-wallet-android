@@ -22,6 +22,9 @@ object HostProperties {
   const val MATOMO_URL = "https://analytics02.aptoide.com/matomo.php"
   val MATOMO_SITE_ID = if (BuildConfig.DEBUG) MATOMO_SITE_ID_DEV else MATOMO_SITE_ID_PROD
   const val FLAGR_BASE_HOST = "https://flagr.aptoide.com/api/v1/"
+
+  // VK has one checkout host. The broker picks test or live inside the signed payload it returns.
+  const val VK_PAY_CHECKOUT_URL = "https://co.vkpay.io/"
 }
 
 private const val MATOMO_SITE_ID_PROD = 2

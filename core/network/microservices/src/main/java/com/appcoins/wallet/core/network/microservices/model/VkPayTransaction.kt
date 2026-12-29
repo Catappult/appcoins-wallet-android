@@ -8,4 +8,5 @@ data class VkPayTransaction(
   val merchantId: String,
   val errorCode: String? = null,
   val errorMessage: String? = null,
+  val checkoutUrl: String? = null,
 )
