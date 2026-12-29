@@ -2,7 +2,9 @@
 # Sends a release APK and its R8 mapping to Google Play as a draft on the production track.
 # Nothing reaches users: someone still reviews and rolls the draft out in the Play Console.
 # Usage: PLAY_SERVICE_ACCOUNT_JSON=<key> play-draft-release.sh <apk> <mapping.txt> <versionName> <versionCode> [test]
-# With "test" it only checks that the key can open the app on Play, and uploads nothing.
+# With "test" it goes through the same steps on the internal testing track instead, with a draft
+# that points at the APK already live in production: nothing is uploaded and no version code is
+# used. Discard that draft in the Play Console afterwards.
 #
 # Calls the Google Play Developer API with openssl, jq and curl (all on the runner), so the
 # service account key never passes through a third-party action.
@@ -37,42 +39,54 @@ api() { curl -sS --fail-with-body -H "Authorization: Bearer $TOKEN" "$@"; }
 # Google rejects a POST without a body length, hence the empty bodies.
 EDIT=$(api -X POST -H 'Content-Type: application/json' -d '{}' "$API/edits" | jq -r .id)
 
+TRACK=production
 if [ "$MODE" = "test" ]; then
-  api "$API/edits/$EDIT/tracks/production" > /dev/null
-  api -X DELETE "$API/edits/$EDIT" > /dev/null
-  echo "Test run: the Google Play key opens $PACKAGE. Nothing was uploaded."
-  exit 0
-fi
-
-# A re-run after a successful upload: the version code is taken, so leave Play as it is.
-apks=$(api "$API/edits/$EDIT/apks")
-taken=$(jq --argjson code "$CODE" 'any(.apks[]?; .versionCode == $code)' <<<"$apks")
-if [ "$taken" = "true" ]; then
-  api -X DELETE "$API/edits/$EDIT" > /dev/null
-  echo "::notice::Version code $CODE is already on Google Play, nothing uploaded."
-  exit 0
+  TRACK=internal
+  NAME="Pipeline test - delete me"
+  CODE=$(api "$API/edits/$EDIT/tracks/production" | jq -r \
+    '[.releases[]? | select(.status == "completed" or .status == "inProgress") | .versionCodes[] | tonumber] | max // empty')
+  if [ -z "$CODE" ]; then
+    api -X DELETE "$API/edits/$EDIT" > /dev/null
+    echo "::error::No live release on production for the test draft to point at."
+    exit 1
+  fi
+else
+  # A re-run after a successful upload: the version code is taken, so leave Play as it is.
+  apks=$(api "$API/edits/$EDIT/apks")
+  taken=$(jq --argjson code "$CODE" 'any(.apks[]?; .versionCode == $code)' <<<"$apks")
+  if [ "$taken" = "true" ]; then
+    api -X DELETE "$API/edits/$EDIT" > /dev/null
+    echo "::notice::Version code $CODE is already on Google Play, nothing uploaded."
+    exit 0
+  fi
 fi
 
 # A new draft next to a staged rollout has been reported to halt that rollout
 # (r0adkll/upload-google-play#179), so leave Play alone while one is in progress.
-track=$(api "$API/edits/$EDIT/tracks/production")
+track=$(api "$API/edits/$EDIT/tracks/$TRACK")
 if jq -e 'any(.releases[]?; .status == "inProgress")' <<<"$track" > /dev/null; then
   api -X DELETE "$API/edits/$EDIT" > /dev/null
-  echo "::warning::A staged rollout is in progress on production, so no draft was created. Upload $NAME ($CODE) and its mapping by hand once the rollout is complete."
+  echo "::warning::A staged rollout is in progress on $TRACK, so no draft was created. Upload $NAME ($CODE) and its mapping by hand once the rollout is complete."
   exit 0
 fi
 
-api -X POST -H 'Content-Type: application/vnd.android.package-archive' --data-binary "@$APK" \
-  "$UPLOAD/edits/$EDIT/apks?uploadType=media" > /dev/null
-api -X POST -H 'Content-Type: application/octet-stream' --data-binary "@$MAPPING" \
-  "$UPLOAD/edits/$EDIT/apks/$CODE/deobfuscationFiles/proguard?uploadType=media" > /dev/null
+if [ "$MODE" != "test" ]; then
+  api -X POST -H 'Content-Type: application/vnd.android.package-archive' --data-binary "@$APK" \
+    "$UPLOAD/edits/$EDIT/apks?uploadType=media" > /dev/null
+  api -X POST -H 'Content-Type: application/octet-stream' --data-binary "@$MAPPING" \
+    "$UPLOAD/edits/$EDIT/apks/$CODE/deobfuscationFiles/proguard?uploadType=media" > /dev/null
+fi
 # The update sends the track's other releases back unchanged: the API doesn't say what happens to
 # the ones left out. An older draft is replaced by this one.
-jq --arg name "$NAME" --arg code "$CODE" \
-  '{track: "production", releases: ([.releases[]? | select(.status != "draft")] + [{name: $name, versionCodes: [$code], status: "draft"}])}' \
+jq --arg track "$TRACK" --arg name "$NAME" --arg code "$CODE" \
+  '{track: $track, releases: ([.releases[]? | select(.status != "draft")] + [{name: $name, versionCodes: [$code], status: "draft"}])}' \
   <<<"$track" \
-  | api -X PUT -H 'Content-Type: application/json' --data-binary @- "$API/edits/$EDIT/tracks/production" > /dev/null
+  | api -X PUT -H 'Content-Type: application/json' --data-binary @- "$API/edits/$EDIT/tracks/$TRACK" > /dev/null
 # Fail rather than cancel changes that are in Google's review (the default cancels and resubmits them).
 api -X POST -d '' "$API/edits/$EDIT:commit?changesInReviewBehavior=ERROR_IF_IN_REVIEW" > /dev/null
 
-echo "Google Play: draft production release $NAME ($CODE) created with its mapping. Review and roll it out in the Play Console."
+if [ "$MODE" = "test" ]; then
+  echo "Test run: draft \"$NAME\" created on internal testing, pointing at version code $CODE that is live in production. Nothing was uploaded. Discard the draft in the Play Console (Testing > Internal testing)."
+else
+  echo "Google Play: draft production release $NAME ($CODE) created with its mapping. Review and roll it out in the Play Console."
+fi
