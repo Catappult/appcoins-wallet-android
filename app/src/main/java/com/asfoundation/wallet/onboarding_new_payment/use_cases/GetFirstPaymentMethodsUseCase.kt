@@ -9,6 +9,7 @@ import com.asfoundation.wallet.billing.googlepay.usecases.FilterValidGooglePayUs
 import com.asfoundation.wallet.onboarding.CachedTransaction
 import com.asfoundation.wallet.ui.iab.PaymentMethod
 import com.asfoundation.wallet.ui.iab.PaymentMethodFee
+import com.asfoundation.wallet.ui.iab.withoutVkPay
 import io.reactivex.Observable
 import io.reactivex.Single
 import javax.inject.Inject
@@ -52,7 +53,7 @@ class GetFirstPaymentMethodsUseCase @Inject constructor(
                   .toList()
               }
           }
-          .map { filterValidGooglePayUseCase(it) }
+          .map { filterValidGooglePayUseCase(it).withoutVkPay() }
       }
   }
 

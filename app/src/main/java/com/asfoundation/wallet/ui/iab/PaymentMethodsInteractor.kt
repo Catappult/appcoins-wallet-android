@@ -106,7 +106,7 @@ class PaymentMethodsInteractor @Inject constructor(
     currency: String
   ): Single<List<PaymentMethod>> =
     inAppPurchaseInteractor.getPaymentMethods(transaction, transactionValue, currency)
-      .map { filterValidGooglePayUseCase(it) }
+      .map { filterValidGooglePayUseCase(it).withoutVkPay() }
 
 
   fun mergeAppcoins(paymentMethods: List<PaymentMethod>): List<PaymentMethod> =
