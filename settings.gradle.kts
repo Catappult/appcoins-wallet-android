@@ -9,11 +9,11 @@ pluginManagement {
 dependencyResolutionManagement {
   repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
   repositories {
-    // VK SDK and kethereum artifacts bundled in-repo (VK artifactory returns 404 for this version)
+    // kethereum artifacts bundled in-repo; the folder keeps the name it had when it also held the VK SDK
     maven { url = uri("${rootDir}/libs/vk-maven") }
     google()
     mavenCentral()
-    // VK SDK and kethereum artifacts bundled in-repo (VK artifactory returns 404 for this version)
+    // kethereum artifacts bundled in-repo; the folder keeps the name it had when it also held the VK SDK
     maven { url = uri("${rootDir}/libs/vk-maven") }
     maven { url = uri("https://jitpack.io") }
     maven { url = uri("https://dl.bintray.com/asf/asf") }

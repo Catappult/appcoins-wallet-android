@@ -53,13 +53,5 @@
 -dontwarn com.fasterxml.jackson.databind.**
 -dontwarn okio.**
 
-# Optional dependencies of the VK SDK that the app does not ship. They are missing from
-# the non-minified APK too; R8 only reports them.
--dontwarn com.vk.**
--dontwarn com.my.tracker.**
--dontwarn com.huawei.hms.**
--dontwarn ru.mail.**
--dontwarn pub.devrel.easypermissions.**
-
 -keep class com.google.android.gms.ads.** { *; }
 -keep class com.google.crypto.tink.** { *; }

@@ -72,7 +72,6 @@ feature/
   promo-code/data/      Promotional codes
   support/data/         Customer support
   wallet-info/data/     Wallet information
-  vk-pay/               VK Pay integration
 legacy/                 Legacy modules (airdrop, billing, gamification, etc.)
 ui/
   common/               Shared Compose components

@@ -3,14 +3,12 @@ package com.appcoins.wallet.convention.plugins
 import com.android.build.api.artifact.ArtifactTransformationRequest
 import com.android.build.api.artifact.SingleArtifact
 import com.android.build.api.dsl.ApplicationExtension
-import com.android.build.api.instrumentation.InstrumentationScope
 import com.android.build.api.variant.ApplicationAndroidComponentsExtension
 import com.android.build.api.variant.BuiltArtifact
 import com.appcoins.wallet.convention.Config
 import com.appcoins.wallet.convention.extensions.BuildConfigType
 import com.appcoins.wallet.convention.extensions.buildConfigFields
 import com.appcoins.wallet.convention.extensions.configureAndroidAndKotlin
-import com.appcoins.wallet.convention.transforms.PathParserNullFixFactory
 import org.gradle.api.DefaultTask
 import org.gradle.api.Plugin
 import org.gradle.api.Project
@@ -76,11 +74,8 @@ class AndroidAppPlugin : Plugin<Project> {
         targetCompatibility = Config.jvm.javaVersion
       }
 
-      // Patch PathParser.deepCopyNodes to restore the null-safe behaviour removed in
-      // androidx.core 1.13.0 — needed for compatibility with VK SDK rich-vector library.
       extensions.configure<ApplicationAndroidComponentsExtension> {
         onVariants { variant ->
-          variant.instrumentation.transformClassesWith(PathParserNullFixFactory::class.java, InstrumentationScope.ALL) {}
           val buildType = variant.buildType ?: ""
           val taskName = "rename${variant.name.replaceFirstChar(Char::uppercase)}Apk"
           val renameTask = tasks.register(taskName, ApkRenameTask::class.java) {
@@ -118,8 +113,6 @@ class AndroidAppPlugin : Plugin<Project> {
 
           buildConfigField("String", "GIFT_CARD_HOST", "\"$giftCardHost\"")
           manifestPlaceholders["giftCardHost"] = giftCardHost
-          manifestPlaceholders["VkExternalAuthRedirectHost"] =
-            project.property("VK_EXTERNAL_AUTH_REDIRECT_HOST").toString()
         }
 
         signingConfigs {
@@ -151,19 +144,6 @@ class AndroidAppPlugin : Plugin<Project> {
               project.property("MANIFEST_LEGACY_PAYMENT_HOST_DEV").toString()
             manifestPlaceholders["paymentHost"] =
               project.property("MANIFEST_PAYMENT_HOST_DEV").toString()
-            manifestPlaceholders["VkExternalAuthRedirectScheme"] =
-              project.property("VK_EXTERNAL_AUTH_REDIRECT_BUILD_SCHEME_DEV").toString()
-            resValue("string", "com_vk_sdk_AppId", project.property("VK_SDK_APP_ID_DEV").toString())
-            resValue(
-              "string",
-              "vk_client_secret",
-              project.property("VK_CLIENT_SECRET_DEV").toString()
-            )
-            resValue(
-              "string",
-              "vk_external_oauth_redirect_url",
-              project.property("VK_EXTERNAL_URL_REDIRECT_DEV").toString()
-            )
           }
 
           release {
@@ -176,15 +156,6 @@ class AndroidAppPlugin : Plugin<Project> {
               project.property("MANIFEST_LEGACY_PAYMENT_HOST").toString()
             manifestPlaceholders["paymentHost"] =
               project.property("MANIFEST_PAYMENT_HOST").toString()
-            manifestPlaceholders["VkExternalAuthRedirectScheme"] =
-              project.property("VK_EXTERNAL_AUTH_REDIRECT_BUILD_SCHEME").toString()
-            resValue("string", "com_vk_sdk_AppId", project.property("VK_SDK_APP_ID").toString())
-            resValue("string", "vk_client_secret", project.property("VK_CLIENT_SECRET").toString())
-            resValue(
-              "string",
-              "vk_external_oauth_redirect_url",
-              project.property("VK_EXTERNAL_URL_REDIRECT").toString()
-            )
           }
 
         }
