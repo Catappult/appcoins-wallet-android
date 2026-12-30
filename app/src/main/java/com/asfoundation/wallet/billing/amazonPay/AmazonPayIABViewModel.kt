@@ -19,7 +19,6 @@ import com.asfoundation.wallet.billing.amazonPay.usecases.GetAmazonPayCheckoutSe
 import com.asfoundation.wallet.billing.amazonPay.usecases.PatchAmazonPayCheckoutSessionUseCase
 import com.asfoundation.wallet.billing.amazonPay.usecases.SaveAmazonPayChargePermissionLocalStorageUseCase
 import com.asfoundation.wallet.billing.paypal.usecases.CreateSuccessBundleUseCase
-import com.asfoundation.wallet.billing.vkpay.VkPaymentIABViewModel.SuccessInfo
 import com.asfoundation.wallet.entity.TransactionBuilder
 import com.asfoundation.wallet.home.usecases.DisplayChatUseCase
 import com.asfoundation.wallet.onboarding_new_payment.use_cases.GetTransactionStatusUseCase
@@ -78,6 +77,12 @@ class AmazonPayIABViewModel @Inject constructor(
   private var isTimerRunning = false
   val scope = CoroutineScope(Dispatchers.Main)
   var runningCustomTab = false
+  data class SuccessInfo(
+    val hash: String?,
+    val orderReference: String?,
+    val purchaseUid: String?,
+  )
+
   var successInfo: SuccessInfo? = null
 
   @SuppressLint("CheckResult")
