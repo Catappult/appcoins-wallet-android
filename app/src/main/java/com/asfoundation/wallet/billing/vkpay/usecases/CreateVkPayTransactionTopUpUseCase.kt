@@ -21,7 +21,6 @@ class CreateVkPayTransactionTopUpUseCase @Inject constructor(
       packageName = BuildConfig.APPLICATION_ID,
       transactionType = TOP_UP_TRANSACTION_TYPE,
       method = METHOD_VK_PAY,
-      hostedCheckout = true,
     )
 
   private companion object {

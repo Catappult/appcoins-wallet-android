@@ -72,10 +72,6 @@ class PaymentMethodModel : EpoxyModelWithHolder<PaymentMethodModel.PaymentMethod
       }
 
 
-      PaymentMethodsView.SelectedPaymentMethod.VKPAY -> {
-        clickListener?.invoke(PaymentMethodClick.VkPayPaymentClick)
-      }
-
       PaymentMethodsView.SelectedPaymentMethod.GOOGLEPAY_WEB -> {
         clickListener?.invoke(PaymentMethodClick.GooglePayClick)
       }

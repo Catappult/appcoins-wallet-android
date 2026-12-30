@@ -68,11 +68,6 @@ interface PaymentMethodsView {
     isSubscription: Boolean
   )
 
-  fun showVkPay(
-    gamificationLevel: Int, fiatValue: FiatValue, frequency: String?,
-    isSubscription: Boolean
-  )
-
   fun showAmazonPay(
     gamificationLevel: Int, fiatValue: FiatValue, frequency: String?,
     isSubscription: Boolean
@@ -180,7 +175,7 @@ interface PaymentMethodsView {
 
   enum class SelectedPaymentMethod {
     PAYPAL, PAYPAL_V2, CREDIT_CARD, APPC, APPC_CREDITS, MERGED_APPC, SHARE_LINK, LOCAL_PAYMENTS,
-    EARN_APPC, CARRIER_BILLING, ERROR, SANDBOX, VKPAY, GOOGLEPAY_WEB, MI_PAY, AMAZONPAY
+    EARN_APPC, CARRIER_BILLING, ERROR, SANDBOX, GOOGLEPAY_WEB, MI_PAY, AMAZONPAY
   }
 
   enum class PaymentMethodId(val id: String) {
@@ -193,7 +188,6 @@ interface PaymentMethodsView {
     CARRIER_BILLING("onebip"),
     SANDBOX("sandbox"),
     ASK_FRIEND("ask_friend"),
-    VKPAY("vk_pay"),
     GOOGLEPAY_WEB("googlepay"),
     MI_PAY("mipay"),
     AMAZONPAY("amazonpay")

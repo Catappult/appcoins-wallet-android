@@ -56,3 +56,9 @@ data class PaymentMethodFee(
   fun isValidFee() = isExact && amount != null && currency != null
 
 }
+
+/**
+ * VK Pay purchases are paid through the web checkout. Of the wallet's own screens only Top Up
+ * offers it, so the purchase and first-payment lists leave it out.
+ */
+fun List<PaymentMethod>.withoutVkPay(): List<PaymentMethod> = filterNot { it.id == "vk_pay" }
