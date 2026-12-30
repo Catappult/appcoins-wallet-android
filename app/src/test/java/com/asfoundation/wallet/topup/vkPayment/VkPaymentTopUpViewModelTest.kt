@@ -326,13 +326,6 @@ internal class VkPaymentTopUpViewModelTest {
       wallets = null,
     )
 
-    fun checkout(uid: String?, url: String?) = VkPayTransaction(
-      uid = uid,
-      hash = null,
-      status = null,
-      amount = null,
-      merchantId = "1",
-      checkoutUrl = url,
-    )
+    fun checkout(uid: String?, url: String?) = VkPayTransaction(uid = uid, checkoutUrl = url)
   }
 }

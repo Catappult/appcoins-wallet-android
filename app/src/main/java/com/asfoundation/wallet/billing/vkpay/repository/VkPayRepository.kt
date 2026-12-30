@@ -8,83 +8,35 @@ import com.appcoins.wallet.core.network.microservices.model.VkTransactionRespons
 import com.appcoins.wallet.core.utils.properties.HostProperties
 import kotlinx.coroutines.CancellationException
 import okhttp3.HttpUrl.Companion.toHttpUrl
-import retrofit2.HttpException
 import javax.inject.Inject
 
 class VkPayRepository @Inject constructor(
   private val vkPayApi: VkPayApi,
 ) {
 
-  // A top-up names only price, wallet, package, type and method. The rest describes an in-app
-  // purchase; email and phone are read by the broker for the SDK payload only.
   suspend fun createTransaction(
     price: VkPrice,
-    reference: String? = null,
     walletAddress: String,
-    origin: String? = null,
     packageName: String?,
-    metadata: String? = null,
-    sku: String? = null,
-    callbackUrl: String? = null,
     transactionType: String,
-    entityOemId: String? = null,
-    entityDomain: String? = null,
-    entityPromoCode: String? = null,
-    userWallet: String? = null,
-    referrerUrl: String? = null,
-    guestWalletId: String? = null,
     method: String?,
-    email: String = "",
-    phone: String = "",
-    hostedCheckout: Boolean = false,
   ): VkPayTransaction = try {
     val response = vkPayApi.createTransaction(
       walletAddress = walletAddress,
       vkPayPaymentRequest = VkPayPaymentRequest(
-        callbackUrl = callbackUrl,
         domain = packageName,
-        metadata = metadata,
-        origin = origin,
-        sku = sku,
-        reference = reference,
         type = transactionType,
         price = price,
-        entityOemId = entityOemId,
-        entityDomain = entityDomain,
-        entityPromoCode = entityPromoCode,
-        user = userWallet,
-        referrerUrl = referrerUrl,
-        guestWalletId = guestWalletId,
         method = method,
-        email = email.ifBlank { null },
-        phone = phone.ifBlank { null },
-        channel = if (hostedCheckout) HOSTED_CHECKOUT_CHANNEL else null,
+        channel = HOSTED_CHECKOUT_CHANNEL,
       )
     )
-    VkPayTransaction(
-      uid = response.uid,
-      hash = response.hash,
-      status = response.status,
-      amount = response.amount,
-      merchantId = response.merchantId ?: "0",
-      checkoutUrl = checkoutUrl(response),
-    )
+    VkPayTransaction(uid = response.uid, checkoutUrl = checkoutUrl(response))
   } catch (e: CancellationException) {
     throw e
   } catch (e: Exception) {
-    // A failed request is reported as a transaction with no uid that carries the error.
-    val httpException = (e as? HttpException)
-    val errorCode = httpException?.code()
-    val errorContent = httpException?.response()?.errorBody()?.string()
-    VkPayTransaction(
-      uid = null,
-      hash = null,
-      status = null,
-      amount = null,
-      merchantId = errorCode.toString(),
-      errorCode = errorContent ?: "",
-      errorMessage = null,
-    )
+    // A failed request is reported as a transaction with no uid.
+    VkPayTransaction(uid = null, checkoutUrl = null)
   }
 
   private fun checkoutUrl(response: VkTransactionResponse): String? {

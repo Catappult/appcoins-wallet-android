@@ -7,11 +7,9 @@ import com.appcoins.wallet.core.network.microservices.model.VkPrice
 import com.appcoins.wallet.core.network.microservices.model.VkTransactionResponse
 import com.google.gson.Gson
 import com.google.gson.JsonObject
-import io.reactivex.Single
 import kotlinx.coroutines.runBlocking
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import retrofit2.HttpException
@@ -22,38 +20,24 @@ internal class VkPayRepositoryTest {
   private val gson = Gson()
 
   @Test
-  fun `hosted checkout request asks the broker for the web payload`() {
-    val api = FakeVkPayApi(SDK_RESPONSE)
+  fun `the request asks the broker for the hosted checkout payload and nothing else`() {
+    val api = FakeVkPayApi(HOSTED_RESPONSE)
 
-    create(api, hostedCheckout = true)
+    create(api)
 
-    assertEquals("ANDROID_WALLET_WEBVIEW", api.sentBody().get("channel").asString)
+    assertEquals(
+      gson.fromJson(
+        """{"domain":"com.appcoins.wallet","type":"TOPUP","price":{"currency":"RUB","value":"100"},
+          |"method":"vk_pay","channel":"ANDROID_WALLET_WEBVIEW"}""".trimMargin(),
+        JsonObject::class.java
+      ),
+      api.sentBody()
+    )
   }
 
   @Test
-  fun `sdk request sends no channel`() {
-    val api = FakeVkPayApi(SDK_RESPONSE)
-
-    create(api, hostedCheckout = false)
-
-    assertFalse(api.sentBody().has("channel"))
-  }
-
-  @Test
-  fun `a top-up request carries no email or phone`() {
-    val api = FakeVkPayApi(SDK_RESPONSE)
-
-    create(api, hostedCheckout = true)
-
-    assertFalse(api.sentBody().has("email"))
-    assertFalse(api.sentBody().has("phone_number"))
-  }
-
-  @Test
-  fun `hosted checkout response becomes a percent-encoded co vkpay io url`() {
-    val api = FakeVkPayApi("""{"uid":"tx1","data":"a+b/c=","signature":"0f9e","merchant_id":"123"}""")
-
-    val transaction = create(api, hostedCheckout = true)
+  fun `the response becomes a percent-encoded co vkpay io url`() {
+    val transaction = create(FakeVkPayApi(HOSTED_RESPONSE))
 
     assertEquals("tx1", transaction.uid)
     assertEquals(
@@ -63,32 +47,30 @@ internal class VkPayRepositoryTest {
   }
 
   @Test
-  fun `sdk response has no checkout url`() {
-    val transaction = create(FakeVkPayApi(SDK_RESPONSE), hostedCheckout = false)
+  fun `a response without the checkout payload has no checkout url`() {
+    val transaction = create(FakeVkPayApi("""{"uid":"tx1","merchant_id":"123"}"""))
 
-    assertEquals("h4sh", transaction.hash)
+    assertEquals("tx1", transaction.uid)
     assertNull(transaction.checkoutUrl)
   }
 
   @Test
-  fun `a broker error becomes a transaction with no uid that carries the error`() {
+  fun `a broker error becomes a transaction with no uid`() {
     val error = HttpException(Response.error<Any>(400, """{"code":"Body.Invalid"}""".toResponseBody()))
 
-    val transaction = create(FakeVkPayApi(SDK_RESPONSE, failure = error), hostedCheckout = true)
+    val transaction = create(FakeVkPayApi(HOSTED_RESPONSE, failure = error))
 
     assertNull(transaction.uid)
-    assertEquals("400", transaction.merchantId)
-    assertEquals("""{"code":"Body.Invalid"}""", transaction.errorCode)
+    assertNull(transaction.checkoutUrl)
   }
 
-  private fun create(api: VkPayApi, hostedCheckout: Boolean): VkPayTransaction = runBlocking {
+  private fun create(api: VkPayApi): VkPayTransaction = runBlocking {
     VkPayRepository(api).createTransaction(
       price = VkPrice("RUB", "100"),
       walletAddress = "0xabc",
       packageName = "com.appcoins.wallet",
       transactionType = "TOPUP",
       method = "vk_pay",
-      hostedCheckout = hostedCheckout,
     )
   }
 
@@ -110,16 +92,10 @@ internal class VkPayRepositoryTest {
       failure?.let { throw it }
       return gson.fromJson(responseJson, VkTransactionResponse::class.java)
     }
-
-    override fun changeVkTransactionStatusDev(
-      transactionUid: String,
-      walletAddress: String,
-      status: String?
-    ): Single<Boolean> = Single.just(true)
   }
 
   private companion object {
-    const val SDK_RESPONSE =
-      """{"uid":"tx1","hash":"h4sh","status":"PENDING_SERVICE_AUTHORIZATION","amount":100,"merchant_id":"123"}"""
+    const val HOSTED_RESPONSE =
+      """{"uid":"tx1","data":"a+b/c=","signature":"0f9e","merchant_id":"123"}"""
   }
 }
